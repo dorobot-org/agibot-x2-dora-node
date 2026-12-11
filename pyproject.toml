@@ -1,0 +1,37 @@
+[project]
+name = "agibot-x2-dora-node"
+version = "0.1.0"
+description = "AgiBot X2 vendor adapter — dora-rs node conforming to SPEC-VENDOR-NODE-V1"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+dependencies = [
+    "dora-rs>=1.0.1,<1.2",
+    "pyarrow>=14",
+    "pydantic>=2",
+]
+
+[project.optional-dependencies]
+sim = [
+    "mujoco>=3.0",
+]
+
+# rclpy + aimdk_msgs are runtime deps but are installed via apt / colcon, not pip.
+# The package is fully testable without them via _offline_rclpy.
+
+[project.scripts]
+agibot-x2-dora-node = "agibot_x2_node.__main__:main"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["agibot_x2_node*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+markers = [
+    "integration: requires X2_INTEGRATION_HOST to run against a real X2 ROS graph",
+]

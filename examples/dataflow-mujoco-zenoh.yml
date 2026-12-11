@@ -1,0 +1,43 @@
+# Dora 1.1 dataflow: AgiBot X2 MuJoCo simulation node <-> ARP Zenoh bridge
+#
+# Prerequisites:
+#   1. Clone https://github.com/AgibotTech/agibot_x2_urdf (read-only asset checkout)
+#   2. Export X2_MUJOCO_SCENE=/path/to/agibot_x2_urdf/X2_URDF-v1.4.0/scene.xml
+#   3. Run inside a Python env with `agibot-x2-dora-node[sim]` and `arp-sdk` installed:
+#        dora run examples/dataflow-mujoco-zenoh.yml
+#   4. In a second terminal, run:
+#        X2_MCP_TOKEN=dev-token mcp-adapter serve --config examples/host.x2.sim.json
+
+nodes:
+  - id: zenoh_bridge
+    path: python
+    args: -m arp_sdk.conformance.zenoh_bridge_node
+    env:
+      ROBOT_ID: agibot-x2-001
+      ZENOH_LISTEN_ENDPOINT: tcp/127.0.0.1:17447
+      ZENOH_BRIDGE_CAPABILITIES_REPUBLISH_S: "0.5"
+      LOG_LEVEL: INFO
+    inputs:
+      cmd_response: agibot_x2/cmd_response
+      capabilities: agibot_x2/capabilities
+      state: agibot_x2/state
+      safety_event: agibot_x2/safety_event
+    outputs:
+      - cmd_request
+
+  - id: agibot_x2
+    path: python
+    args: -m agibot_x2_node
+    env:
+      ROBOT_ID: agibot-x2-001
+      X2_MUJOCO_SIM: "1"
+      HEARTBEAT_TIMEOUT_MS: "1500"
+      INPUT_SOURCE_NAME: arp-x2-bridge
+      LOG_LEVEL: INFO
+    inputs:
+      cmd_request: zenoh_bridge/cmd_request
+    outputs:
+      - cmd_response
+      - capabilities
+      - state
+      - safety_event

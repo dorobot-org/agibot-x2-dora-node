@@ -1,0 +1,52 @@
+# Mode B: pure-dora standalone dataflow for the AgiBot X2 vendor node.
+#
+# A `cmd_driver` emits a `robot.heartbeat` envelope every 2 seconds, the vendor
+# node responds, and `printer` echoes everything that flows out (`cmd_response`,
+# `capabilities`, `state`, `safety_event`).
+#
+# Usage:
+#   cd agibot-x2-dora-node
+#   dora up
+#   dora start examples/dataflow-standalone.yml --attach
+#
+# The X2 node speaks rclpy locally — there is no motion/system host to point at.
+# Set X2_FAKE_ROS=1 (below) to run fully offline with FakeRclpyClient; unset it
+# (or set 0) on the X2 dev compute unit to talk to the live aimdk_msgs graph.
+#
+# YAML schema: dora-rs 0.2.1 — uses `path:` (not `custom:`/`source:shell`).
+
+nodes:
+  - id: agibot_x2
+    path: ../agibot_x2_node/__main__.py
+    env:
+      ROBOT_ID: agibot-x2-001
+      X2_FAKE_ROS: "1"
+      INPUT_SOURCE_NAME: arp-x2-bridge
+      INPUT_SOURCE_PRIORITY: "50"
+      ROS_DOMAIN_ID: "0"
+      HEARTBEAT_TIMEOUT_MS: "1000"
+      LOG_LEVEL: INFO
+    inputs:
+      cmd_request: cmd_driver/cmd_request
+    outputs:
+      - cmd_response
+      - capabilities
+      - state
+      - safety_event
+
+  - id: cmd_driver
+    path: cmd_driver.py
+    env:
+      ROBOT_ID: agibot-x2-001
+    inputs:
+      tick: dora/timer/secs/2
+    outputs:
+      - cmd_request
+
+  - id: printer
+    path: printer.py
+    inputs:
+      cmd_response: agibot_x2/cmd_response
+      capabilities: agibot_x2/capabilities
+      state: agibot_x2/state
+      safety_event: agibot_x2/safety_event

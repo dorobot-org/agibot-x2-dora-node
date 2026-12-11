@@ -1,0 +1,20 @@
+id: agibot-x2
+version: 0.1.0
+class_path: agibot_x2_node.node:AgibotX2Node
+spec_version: "1.1.0"
+vendor: agibot
+model: x2
+inputs:
+  - cmd_request
+outputs:
+  - cmd_response
+  - capabilities
+  - state
+  - safety_event
+config:
+  heartbeat_timeout_ms: 1000
+  input_source_name: arp-x2-bridge
+  input_source_priority: 50
+  input_source_timeout_ms: 2000
+  state_poll_hz: 1
+restart_policy: on-failure
